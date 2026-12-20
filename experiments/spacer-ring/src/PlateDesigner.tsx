@@ -4,7 +4,7 @@ import { createPlateArtifact, plateHoles, validatePlateDimensions } from './plat
 import type { HolePattern, PlateDimensions } from './plateGeometry.ts';
 import { formatMeasurement, toMillimeters } from './unitsAndSize.ts';
 import type { MeasurementUnit } from './unitsAndSize.ts';
-import { guidanceSteps, missingGuidanceAnswers, updateGuidanceAnswer } from './plateGuidance.ts';
+import { canReviewPlate, guidanceSteps, missingGuidanceAnswers, updateGuidanceAnswer } from './plateGuidance.ts';
 import type { GuidanceAnswers, GuidanceKey } from './plateGuidance.ts';
 import { buildPlateContactSummary, buildPlateQuoteSummary, classifyPlateReview } from './plateContact.ts';
 import { sendContact, validateContact } from './contactSend.ts';
@@ -117,7 +117,7 @@ export default function PlateDesigner() {
   }
   function generate() {
     if (isOvalSpeakerSize(size)) { setArtifact(null); setError('This first version supports round speakers only. An oval speaker needs a custom consultation.'); return; }
-    if ((measurementMode === 'guided' || guidanceStarted) && missingGuidanceAnswers(answers).length) { setArtifact(null); setError('Confirm each measurement before creating a download, or contact us for help with the missing details.'); return; }
+    if (!canReviewPlate(measurementMode, answers)) { setArtifact(null); setError('Confirm each measurement before creating a download, or contact us for help with the missing details.'); return; }
     try { validatePlateDimensions(dimensions); setArtifact(createPlateArtifact(dimensions)); setError(''); setStage(3); }
     catch (caught) { setArtifact(null); setError(msg(caught)); }
   }
@@ -219,7 +219,7 @@ export default function PlateDesigner() {
         {patternField(group, 'holeDiameterMm', 'Hole', 'Hole diameter', 'Enter the opening size you need for this hardware. No automatic screw clearance is added.', true)}
         {patternField(group, 'rotationDeg', 'Rotation', 'Pattern rotation', 'Looking from the speaker-facing side, zero puts the first hole to the right; positive angles turn counterclockwise. Measure both patterns from this same side and reference.', false)}
       </section>)}
-      {guidanceStarted && missing.length > 0 && <p className="notice">The guided walkthrough has unconfirmed details. Return to it to confirm each measurement or request help before downloading.</p>}
+      {guidanceStarted && missing.length > 0 && <p className="notice">Some measurements are unconfirmed. You can review your plate, but check the values against your parts before using the design.</p>}
       {error && <p className="error" role="alert">{error}</p>}<button className="primary" type="button" onClick={generate}>See my plate</button></>}
       <p className={Number.isFinite(dimensions.outerDiameterMm) && dimensions.outerDiameterMm > 320 ? 'error' : 'field-help plate-size-note'}>{Number.isFinite(dimensions.outerDiameterMm) && dimensions.outerDiameterMm > 320 ? 'This plate is larger than our current 320 mm one-piece limit. Let’s discuss options for larger designs.' : 'One-piece plates: up to 320 mm across. For larger designs, let’s discuss your options.'}</p>
       </div><aside className="ring-guidance plate-guide"><h2>Where to measure</h2>{previewDimensions ? <><PlateDiagram dimensions={previewDimensions} guide activeKey={measurementMode === 'guided' ? guidanceSteps[guidanceIndex]?.key : undefined} /><p>Illustration updates as valid measurements change. Example values remain until you replace them.</p></> : <p>Enter compatible measurements to see your plate diagram.</p>}{measurementMode === 'guided' && guidanceSteps[guidanceIndex]?.key === 'thicknessMm' && <div className="plate-side-view"><svg viewBox="0 0 260 70" role="img" aria-label="Side view of a plate showing thickness from bottom to top"><rect x="20" y="20" width="180" height="30" className="plate-outline" /><path d="M 214 20 V 50 M 209 20 H 219 M 209 50 H 219" className="plate-measure-line" /><text x="20" y="66">Side view · thickness</text></svg></div>}<p><strong>White:</strong> outside diameter and opening diameter, measured across the center.</p><p><strong>Speaker holes:</strong> blue with solid outlines. <strong>Vehicle holes:</strong> gold with dashed outlines. The circles through their centers use different dash patterns.</p><p>Measure thickness from bottom to top. Check front clearance behind the door panel and rear clearance to the window and vehicle parts. This tool does not check screw length, countersinks, threads, material strength, or fit.</p></aside></div>}
