@@ -15,3 +15,4 @@ export type GuidanceKey = typeof guidanceSteps[number]['key'];
 export type GuidanceAnswers = Partial<Record<GuidanceKey, 'confirmed' | 'help'>>;
 export function updateGuidanceAnswer(answers: GuidanceAnswers, key: GuidanceKey, answer: 'confirmed' | 'help'): GuidanceAnswers { return { ...answers, [key]: answer }; }
 export function missingGuidanceAnswers(answers: GuidanceAnswers): GuidanceKey[] { return guidanceSteps.filter(step => answers[step.key] !== 'confirmed').map(step => step.key); }
+export function canReviewPlate(mode: 'guided' | 'full', answers: GuidanceAnswers): boolean { return mode === 'full' || missingGuidanceAnswers(answers).length === 0; }
